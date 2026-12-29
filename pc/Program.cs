@@ -31,6 +31,11 @@ record Telemetry(bool Paused, uint Revision, uint Game, uint GameMinutes, int Re
     public float RouteDistance { get; init; }   // metres, from the game's own GPS
     public float RouteTime { get; init; }       // game seconds
     public Job? Job { get; init; }
+    public float X { get; init; }                // truck position, game metres
+    public float Z { get; init; }
+    public float? Heading { get; init; }         // degrees clockwise from north
+    public string CompanyId { get; init; } = "";
+    public string CityId { get; init; } = "";
 
     public const int Size = 32 * 1024;
 
@@ -66,6 +71,11 @@ record Telemetry(bool Paused, uint Revision, uint Game, uint GameMinutes, int Re
             Text(b, 2620), BitConverter.ToSingle(b, 748),
             Text(b, 3004), Text(b, 3132), Text(b, 2748), Text(b, 2876),
             (long)BitConverter.ToUInt64(b, 4000), BitConverter.ToUInt32(b, 100), BitConverter.ToUInt32(b, 88)),
+        X = (float)BitConverter.ToDouble(b, 2200),
+        Z = (float)BitConverter.ToDouble(b, 2216),
+        Heading = (float)((1 - BitConverter.ToDouble(b, 2224)) * 360 % 360),
+        CityId = Text(b, 2684),
+        CompanyId = Text(b, 2812),
         Events = Enumerable.Range(0, 6).Select(i => b[4302 + i] != 0).ToArray(),
         Amounts = Enumerable.Range(0, 6).Select(i => BitConverter.ToInt64(b, 4200 + i * 8)).ToArray(),
     };
@@ -108,12 +118,71 @@ class MainForm : Form
         if (File.Exists(SettingsFile)) atsFolder = File.ReadAllText(SettingsFile).Trim();
         Refit();
 
+        server.Received = (text, reply) => BeginInvoke(() => navigator.Receive(text, reply));
+        server.Greeting = () => (IEnumerable<string>)Invoke(() => navigator.Snapshot().ToList());
+        navigator.Send = server.Queue;
         ShowQr();
+        Shown += async (_, _) => await LoadMap();
         timer.Tick += (_, _) => ShowLive();
         timer.Start();
     }
 
     bool building;
+    readonly Navigator navigator = new();
+    MapData.Route? demoRoute;
+    float demoAlong;
+
+    // The map is big, so it loads in the background.
+    async Task LoadMap()
+    {
+        if (!MapData.Exists(MapBuilder.Folder)) return;
+        var progress = new Progress<string>(text => mapState.Text = text);
+        buildMap.Enabled = false;
+        try
+        {
+            var data = await Task.Run(() => MapData.Load(MapBuilder.Folder, progress));
+            navigator.Use(data);
+        }
+        catch (Exception e)
+        {
+            File.AppendAllText(MapBuilder.LogFile, "Loading the map failed: " + e + "\n");
+            MessageBox.Show(this, "Could not load the map.\n\n" + e.Message + "\n\nPlease send this file:\n" + MapBuilder.LogFile, Text);
+        }
+        buildMap.Enabled = IsAtsFolder(atsFolder);
+    }
+
+    // With a map loaded, the demo drives along a real road.
+    Telemetry DemoOnMap(Telemetry t)
+    {
+        if (demoRoute is null)
+        {
+            if (navigator.DemoTrip() is not { } trip) return t;
+            navigator.Update(trip.From, null, trip.To);
+            demoRoute = navigator.Current;
+            demoAlong = 0;
+        }
+        if (demoRoute is null) return t;
+        demoAlong += t.Speed * 0.1f;
+        var left = demoAlong;
+        var pts = demoRoute.Points;
+        for (var i = 1; i < pts.Count; i++)
+        {
+            var length = MapData.Pt.Dist(pts[i - 1], pts[i]);
+            if (left <= length && length > 0)
+            {
+                var f = left / length;
+                return t with
+                {
+                    X = pts[i - 1].X + (pts[i].X - pts[i - 1].X) * f,
+                    Z = pts[i - 1].Y + (pts[i].Y - pts[i - 1].Y) * f,
+                    Heading = MapData.Bearing(pts[i - 1], pts[i]),
+                };
+            }
+            left -= length;
+        }
+        demoRoute = null;
+        return t;
+    }
 
     async Task BuildMap()
     {
@@ -124,6 +193,7 @@ class MainForm : Form
             await MapBuilder.Build(atsFolder, new Progress<string>(text => mapState.Text = text));
             building = false;
             Refit();
+            await LoadMap();
         }
         catch (Exception e)
         {
@@ -217,8 +287,9 @@ class MainForm : Form
     void ShowLive()
     {
         const float Mph = 2.236936f, Gallons = 0.264172f;
-        if (!demo.Checked) demoTicks = 0;
+        if (!demo.Checked) (demoTicks, demoRoute) = (0, null);
         var t = demo.Checked ? Demo() : Telemetry.Read();
+        if (demo.Checked && navigator.Ready) t = DemoOnMap(t!);
         phones.Text = $"Phones connected: {server.Count}";
         if (t is null || t.Revision != 12)
         {
@@ -242,6 +313,12 @@ class MainForm : Form
         var time = TimeSpan.FromMinutes(t.GameMinutes);
         var day = (DayOfWeek)((time.Days + 1) % 7);   // game minute 0 is a Monday
 
+        // the demo keeps its own destination; in the game it is the job's company
+        if (navigator.Ready)
+            navigator.Update(new(t.X, t.Z), t.Heading, demo.Checked
+                ? navigator.DemoTrip()?.To ?? 0
+                : t.Job is null ? 0 : navigator.CompanyNode(t.CompanyId, t.CityId));
+
         live.Text = $"{(t.Paused ? "Paused" : "Connected")}\n" +
                     $"Time: {time:hh\\:mm} {day}\n" +
                     $"Speed: {speed} mph\n" +
@@ -250,6 +327,6 @@ class MainForm : Form
                     $"Rest needed in: {rest / 60}h {rest % 60}m";
 
         server.Broadcast(JsonSerializer.Serialize(new { game = true, speed, limit, fuel, rest, minutes = t.GameMinutes, note, amount,
-            demo = demo.Checked, routeDist = t.RouteDistance, routeTime = t.RouteTime, job = t.Job }));
+            demo = demo.Checked, realMap = navigator.Ready, x = t.X, z = t.Z, heading = t.Heading, routeDist = t.RouteDistance, routeTime = t.RouteTime, job = t.Job }));
     }
 }

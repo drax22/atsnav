@@ -9,6 +9,7 @@ static class MapBuilder
     static readonly string Kit = Path.Combine(Root, "mapkit");
     static readonly string Parsed = Path.Combine(Root, "map", "parsed");
     static readonly string Out = Path.Combine(Root, "map");
+    public static string Folder => Out;
     public static readonly string LogFile = Path.Combine(Root, "map-build-log.txt");
     public static readonly string DoneFile = Path.Combine(Out, "done.txt");
 

@@ -12,6 +12,8 @@ class Server
     readonly string token;
     readonly List<Client> clients = new();
     public Server(string token) => this.token = token;
+    public Action<string, Action<string>> Received = (_, _) => { };
+    public Func<IEnumerable<string>> Greeting = () => [];
     public int Count { get { lock (clients) return clients.Count; } }
 
     class Client
@@ -41,6 +43,22 @@ class Server
             .Where(a => a.Address.AddressFamily == AddressFamily.InterNetwork && !a.Address.ToString().StartsWith("169.254."))
             .Select(a => a.Address.ToString());
         return $"atsnav://{string.Join(",", ips)}:{Port}/{token}";
+    }
+
+    // Map and route messages must arrive, so they wait their turn behind whatever is being sent.
+    public void Queue(string json)
+    {
+        lock (clients) foreach (var c in clients) Queue(c, json);
+    }
+
+    void Queue(Client c, string json)
+    {
+        var bytes = Encoding.UTF8.GetBytes(json);
+        lock (clients)
+            if (c.Socket.State == WebSocketState.Open)
+                c.Sending = c.Sending.ContinueWith(_ => c.Socket.State == WebSocketState.Open
+                    ? c.Socket.SendAsync(bytes, WebSocketMessageType.Text, true, CancellationToken.None)
+                    : Task.CompletedTask, TaskScheduler.Default).Unwrap();
     }
 
     // Skips a phone that has not finished receiving the previous message, so nothing queues up.
@@ -78,9 +96,15 @@ class Server
 
             client = new Client { Socket = WebSocket.CreateFromStream(stream, true, null, TimeSpan.FromSeconds(10)) };
             lock (clients) clients.Add(client);
-            var buffer = new byte[256];
+            foreach (var message in Greeting()) Queue(client, message);
+            var buffer = new byte[512];
             while (client.Socket.State == WebSocketState.Open)
-                if ((await client.Socket.ReceiveAsync(buffer, CancellationToken.None)).MessageType == WebSocketMessageType.Close) break;
+            {
+                var got = await client.Socket.ReceiveAsync(buffer, CancellationToken.None);
+                if (got.MessageType == WebSocketMessageType.Close) break;
+                var from = client;
+                if (got.EndOfMessage) Received(Encoding.UTF8.GetString(buffer, 0, got.Count), reply => Queue(from, reply));
+            }
         }
         catch (Exception e) when (e is IOException or WebSocketException or OperationCanceledException or SocketException) { }
         finally { if (client is not null) lock (clients) clients.Remove(client); }
