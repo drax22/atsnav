@@ -70,7 +70,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: truckermudgeon/maps
-          ref: 43f5222
+          ref: 43f52224cdd29d03eb09279df2983805c3981574
           submodules: true
       - uses: actions/setup-node@v4
         with:
