@@ -43,18 +43,26 @@ jobs:
         with:
           gradle-version: '8.7'
       - name: Build signed APK
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEY_SECRET: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
-          # Throwaway key: fine for an install test. The real app gets a permanent key kept in repo secrets.
-          export KEYSTORE_PASSWORD=$(openssl rand -hex 16) KEYSTORE_FILE=$RUNNER_TEMP/test.jks
-          keytool -genkeypair -keystore "$KEYSTORE_FILE" -storepass "$KEYSTORE_PASSWORD" -alias atsnav \
-            -keyalg RSA -keysize 2048 -validity 10000 -dname CN=AtsNavTest
+          export KEYSTORE_FILE=$RUNNER_TEMP/app.jks
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$KEYSTORE_FILE"
+            export KEYSTORE_PASSWORD="$KEY_SECRET"
+          else
+            echo "::warning::No signing secrets, using a throwaway key. Updates will need an uninstall."
+            export KEYSTORE_PASSWORD=$(openssl rand -hex 16)
+            keytool -genkeypair -keystore "$KEYSTORE_FILE" -storepass "$KEYSTORE_PASSWORD" -alias atsnav \
+              -keyalg RSA -keysize 2048 -validity 10000 -dname CN=AtsNav
+          fi
           gradle -p android :app:assembleRelease
-            "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify android/app/build/outputs/apk/release/app-release.apk
-          mkdir out && cp android/app/build/outputs/apk/release/app-release.apk out/atsnav-hello.apk
+          mkdir out && cp android/app/build/outputs/apk/release/app-release.apk out/atsnav.apk
       - uses: actions/upload-artifact@v4
         with:
           name: android
-          path: out/atsnav-hello.apk
+          path: out/atsnav.apk
 
   release:
     needs: [pc, android]
@@ -71,4 +79,4 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           gh release delete test-build --yes --cleanup-tag || true
-          gh release create test-build files/* --prerelease --target "$GITHUB_SHA" --title "Test build" --notes "AtsNav.exe for PC, atsnav-hello.apk for the phone."
+          gh release create test-build files/* --prerelease --target "$GITHUB_SHA" --title "Test build" --notes "AtsNav.exe for PC, atsnav.apk for the phone."

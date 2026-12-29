@@ -1,5 +1,9 @@
 using System.IO.MemoryMappedFiles;
+using System.Net.Sockets;
 using System.Reflection;
+using System.Security.Cryptography;
+using System.Text.Json;
+using QRCoder;
 
 ApplicationConfiguration.Initialize();
 Application.Run(new MainForm());
@@ -8,6 +12,10 @@ Application.Run(new MainForm());
 record Telemetry(bool Paused, uint Revision, uint Game, uint GameMinutes, int RestMinutes,
                  float FuelCapacity, float Speed, float Fuel, float SpeedLimit)
 {
+    // Gameplay event flags toggle each time the event happens; amounts sit in the 4200 zone.
+    public bool[] Events { get; init; } = new bool[6];   // cancelled, delivered, fined, tollgate, ferry, train
+    public long[] Amounts { get; init; } = new long[6];
+
     public const int Size = 32 * 1024;
 
     public static Telemetry? Read()
@@ -32,7 +40,11 @@ record Telemetry(bool Paused, uint Revision, uint Game, uint GameMinutes, int Re
         BitConverter.ToSingle(b, 704),
         BitConverter.ToSingle(b, 948),
         BitConverter.ToSingle(b, 1000),
-        BitConverter.ToSingle(b, 1068));
+        BitConverter.ToSingle(b, 1068))
+    {
+        Events = Enumerable.Range(0, 6).Select(i => b[4302 + i] != 0).ToArray(),
+        Amounts = Enumerable.Range(0, 6).Select(i => BitConverter.ToInt64(b, 4200 + i * 8)).ToArray(),
+    };
 }
 
 class MainForm : Form
@@ -45,23 +57,30 @@ class MainForm : Form
     readonly Label live = new() { AutoSize = true, Font = new Font("Segoe UI", 14) };
     readonly Button install = new() { Text = "Install plugin", AutoSize = true };
     readonly System.Windows.Forms.Timer timer = new() { Interval = 100 };
+    readonly CheckBox demo = new() { Text = "Demo data (test the phone without ATS)", AutoSize = true };
+    readonly Label phones = new() { AutoSize = true };
+    readonly PictureBox qr = new() { Size = new Size(220, 220), SizeMode = PictureBoxSizeMode.Zoom };
+    readonly Server server = new(LoadToken());
     string atsFolder = "";
+    bool[]? seenEvents;
+    int demoTicks;
 
     public MainForm()
     {
         Text = "ATS Nav";
-        ClientSize = new Size(440, 340);
+        ClientSize = new Size(440, 640);
         Font = new Font("Segoe UI", 10);
         var panel = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, Padding = new Padding(16) };
         var browse = new Button { Text = "Browse for ATS folder", AutoSize = true };
         browse.Click += (_, _) => Browse();
         install.Click += (_, _) => InstallPlugin();
-        panel.Controls.AddRange(new Control[] { browse, folder, install, plugin, live });
+        panel.Controls.AddRange(new Control[] { browse, folder, install, plugin, live, demo, new Label { Text = "Scan with the ATS Nav app:", AutoSize = true }, qr, phones });
         Controls.Add(panel);
 
         if (File.Exists(SettingsFile)) atsFolder = File.ReadAllText(SettingsFile).Trim();
         Refit();
 
+        ShowQr();
         timer.Tick += (_, _) => ShowLive();
         timer.Start();
     }
@@ -108,23 +127,74 @@ class MainForm : Form
         }
     }
 
+    static string LoadToken()
+    {
+        var file = Path.Combine(Path.GetDirectoryName(SettingsFile)!, "token.txt");
+        if (!File.Exists(file))
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            File.WriteAllText(file, Convert.ToHexString(RandomNumberGenerator.GetBytes(16)));
+        }
+        return File.ReadAllText(file).Trim();
+    }
+
+    void ShowQr()
+    {
+        try { server.Start(); }
+        catch (SocketException e) { phones.Text = "Could not start the phone link: " + e.Message; return; }
+        using var data = QRCodeGenerator.GenerateQrCode(server.PairingText(), QRCodeGenerator.ECCLevel.M);
+        using var png = new MemoryStream(new PngByteQRCode(data).GetGraphic(8));
+        qr.Image = new Bitmap(png);
+    }
+
+    // A made-up drive so the phone can be tested without the game.
+    Telemetry Demo()
+    {
+        var s = ++demoTicks / 10;
+        var fined = s / 30 % 2 == 1;
+        var delivered = (s + 15) / 45 % 2 == 1;
+        return new Telemetry(false, 12, 2, (uint)(1440 + 480 + s), 600 - s % 600, 570f,
+            24f + 8f * MathF.Sin(demoTicks / 40f), 400f - s % 400, 29.06f)
+        {
+            Events = new[] { false, delivered, fined, false, false, false },
+            Amounts = new long[] { 0, 12480, 550, 0, 0, 0 },
+        };
+    }
+
     void ShowLive()
     {
-        var t = Telemetry.Read();
-        if (t is null) { live.Text = "Waiting for ATS..."; return; }
-        if (t.Revision != 12) { live.Text = $"A different telemetry plugin is loaded (revision {t.Revision}).\nClose ATS and click Install plugin."; return; }
-
         const float Mph = 2.236936f, Gallons = 0.264172f;
+        var t = demo.Checked ? Demo() : Telemetry.Read();
+        phones.Text = $"Phones connected: {server.Count}";
+        if (t is null || t.Revision != 12)
+        {
+            live.Text = t is null ? "Waiting for ATS..." : $"A different telemetry plugin is loaded (revision {t.Revision}).\nClose ATS and click Install plugin.";
+            seenEvents = null;
+            server.Broadcast("{\"game\":false}");
+            return;
+        }
+
+        string? note = null;
+        long amount = 0;
+        if (seenEvents is not null)
+            for (var i = 0; i < 6; i++)
+                if (t.Events[i] != seenEvents[i]) { note = i == 1 ? "payment" : "deduction"; amount = t.Amounts[i]; }
+        seenEvents = t.Events;
+
+        var speed = (int)Math.Round(Math.Abs(t.Speed) * Mph);
+        var limit = t.SpeedLimit > 0 ? (int)Math.Round(t.SpeedLimit * Mph) : 0;
+        var fuel = t.FuelCapacity > 0 ? Math.Clamp(t.Fuel / t.FuelCapacity, 0, 1) : 0;
+        var rest = Math.Max(0, t.RestMinutes);
         var time = TimeSpan.FromMinutes(t.GameMinutes);
         var day = (DayOfWeek)((time.Days + 1) % 7);   // game minute 0 is a Monday
-        var limit = t.SpeedLimit > 0 ? $"{t.SpeedLimit * Mph:0} mph" : "none";
-        var fuel = t.FuelCapacity > 0 ? $"{t.Fuel * Gallons:0} gal ({t.Fuel / t.FuelCapacity:P0})" : "-";
-        var rest = TimeSpan.FromMinutes(Math.Max(0, t.RestMinutes));
+
         live.Text = $"{(t.Paused ? "Paused" : "Connected")}\n" +
                     $"Time: {time:hh\\:mm} {day}\n" +
-                    $"Speed: {Math.Abs(t.Speed) * Mph:0} mph\n" +
-                    $"Limit: {limit}\n" +
-                    $"Fuel: {fuel}\n" +
-                    $"Rest needed in: {(int)rest.TotalHours}h {rest.Minutes}m";
+                    $"Speed: {speed} mph\n" +
+                    $"Limit: {(limit > 0 ? $"{limit} mph" : "none")}\n" +
+                    $"Fuel: {t.Fuel * Gallons:0} gal ({fuel:P0})\n" +
+                    $"Rest needed in: {rest / 60}h {rest % 60}m";
+
+        server.Broadcast(JsonSerializer.Serialize(new { game = true, speed, limit, fuel, rest, minutes = t.GameMinutes, note, amount }));
     }
 }

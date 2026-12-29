@@ -2,19 +2,15 @@
 
 Personal phone navigator for American Truck Simulator.
 
-## Test build 1
+## Test build 2
 
-Download both files from **Releases > test-build**.
+Download from **Releases > test-build**: `AtsNav.exe` (PC) and `atsnav.apk` (phone).
 
-**PC (`AtsNav.exe`)**
-1. Close ATS. Run `AtsNav.exe` (Windows may warn about an unknown app: More info > Run anyway).
-2. Click **Browse** and pick your `American Truck Simulator` folder.
-3. Click **Install plugin**.
-4. Start ATS, accept the "advanced SDK features" prompt, and load your profile. The numbers should move.
-
-**Phone (`atsnav-hello.apk`)**
-Open the Releases page on the phone, download the APK and allow installing from your browser.
-This one only checks that your phone accepts a signed APK.
+1. PC and phone must be on the same Wi-Fi.
+2. Run `AtsNav.exe`. When Windows Firewall asks, allow it on **Private networks**.
+3. Open ATS Nav on the phone, tap **Scan** and scan the QR code in the PC window.
+4. Without the game, tick **Demo data** on the PC. With the game, choose the ATS folder and install the plugin first.
 
 ## Credits
 Telemetry plugin: [RenCloud/scs-sdk-plugin](https://github.com/RenCloud/scs-sdk-plugin) (MIT).
+QR: [QRCoder](https://github.com/codebude/QRCoder) (MIT), [ZXing Android Embedded](https://github.com/journeyapps/zxing-android-embedded) (Apache-2.0).

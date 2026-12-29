@@ -8,6 +8,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="QRCoder" Version="1.6.0" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- fetched by the build workflow -->
     <EmbeddedResource Include="plugin\scs-telemetry.dll" LogicalName="scs-telemetry.dll" Condition="Exists('plugin\scs-telemetry.dll')" />
   </ItemGroup>

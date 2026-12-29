@@ -1,0 +1,248 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>ATS Nav</title>
+<style>
+:root{--bg:#101218;--card:#1d212b;--text:#fff;--muted:#8e94a3}
+.light{--bg:#eef1f6;--card:#fff;--text:#111;--muted:#687080}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif;touch-action:none}
+button{border:0;background:none;color:inherit;font:inherit}
+svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.screen{position:fixed;inset:0;background:var(--bg);padding:64px 18px 24px}
+.app{transform:scale(.86);opacity:0;pointer-events:none;transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .25s}
+.app.on{transform:none;opacity:1;pointer-events:auto}
+#bar{position:fixed;left:22px;right:22px;top:16px;height:24px;display:flex;justify-content:space-between;align-items:center;font-weight:600;z-index:3;pointer-events:none}
+#batt{display:flex;align-items:center;gap:6px}#batt i{width:28px;height:14px;border:1.5px solid;border-radius:4px;padding:1.5px}#batt i b{display:block;height:100%;background:currentColor;border-radius:1px}
+#batt.low{color:#e0483c}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:22px 12px;margin-top:8px}
+.icon{display:flex;flex-direction:column;align-items:center;gap:7px;font-size:12px}
+.icon span{width:64px;height:64px;border-radius:16px;display:flex;align-items:center;justify-content:center;color:#fff}
+.icon:active span{transform:scale(.92)}
+h1{font-size:30px;margin:0 0 18px}
+.row{width:100%;min-height:62px;background:var(--card);border-radius:18px;padding:12px 18px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;text-align:left}
+.switch{width:52px;height:32px;border-radius:16px;background:#777d8a;position:relative;transition:.25s}.switch:after{content:"";position:absolute;width:26px;height:26px;border-radius:13px;background:#fff;left:3px;top:3px;transition:.25s}.switch.on{background:#34c759}.switch.on:after{left:23px}
+#maps{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px}
+#speed{font-size:120px;font-weight:700;line-height:1}#speed.over{color:#e0483c}
+#limit{width:74px;height:74px;border-radius:37px;border:7px solid #d92d20;background:#fff;color:#111;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700}
+.muted{color:var(--muted)}
+#status{position:absolute;top:60px;left:0;right:0;text-align:center}
+.shade{position:fixed;inset:0;z-index:4;background:rgba(12,14,20,.96);color:#fff;padding:56px 18px;transform:translateY(-101%);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.shade.on{transform:none}
+.shade .row{background:#232835}
+.toggles{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:28px}
+.toggles button{height:84px;border-radius:24px;background:#232835;display:flex;align-items:center;justify-content:center}
+.toggles button.on{background:#2f7cf6}
+#toast{position:fixed;left:12px;right:12px;top:52px;z-index:5;transform:translateY(-200%);transition:transform .35s;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+#toast.on{transform:none}
+.pop{position:fixed;inset:0;z-index:6;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center}.pop.on{display:flex}
+.pop div{width:300px;border-radius:30px;background:var(--card);padding:28px 24px;text-align:center}
+.blue{width:100%;height:50px;border-radius:16px;background:#1565d8;color:#fff;font-weight:600;margin-top:16px}
+#splash{position:fixed;inset:0;z-index:2;display:none;align-items:center;justify-content:center;color:#fff}#splash.on{display:flex}#splash svg{width:110px;height:110px}
+</style>
+
+<div id="bar"><span id="clock"></span><span id="batt" style="visibility:hidden"><em style="font-style:normal"></em><i><b></b></i></span></div>
+
+<div class="screen" id="home"><div class="grid" id="icons"></div></div>
+
+<div class="screen app" id="maps"><p id="status" class="muted"></p>
+  <div id="speed">0</div><div class="muted">mph</div>
+  <div id="limit">-</div>
+  <svg id="gauge" width="220" height="130" viewBox="0 0 220 130" aria-label="Fuel gauge"><path d="M25 115A85 85 0 0 1 195 115" stroke-width="3"/><path d="M25 115h12M50 55l9 9M110 30v12M170 55l-9 9M195 115h-12"/><text x="6" y="120" fill="currentColor" stroke="none" font-size="16">E</text><text x="204" y="120" fill="currentColor" stroke="none" font-size="16">F</text><line id="needle" x1="110" y1="115" x2="40" y2="115" stroke="#ff8a2a" stroke-width="4" style="transform-origin:110px 115px;transition:transform .5s"/></svg>
+</div>
+
+<div class="screen app" id="radio"><h1>Radio</h1><p class="muted">Coming in a later build.</p></div>
+
+<div class="screen app" id="settings">
+  <div data-page="main"><h1>Settings</h1>
+    <button class="row" data-go="wifi"><span>Wi-Fi</span><span class="muted">&#8250;</span></button>
+    <button class="row" data-go="display"><span>Display</span><span class="muted">&#8250;</span></button>
+    <button class="row" data-go="sounds"><span>Sounds</span><span class="muted">&#8250;</span></button>
+  </div>
+  <div data-page="wifi" hidden><button data-go="main">&#8249; Back</button><h1>Wi-Fi</h1>
+    <button class="row" id="link"><span>Wi-Fi</span><span class="switch" id="sw"></span></button>
+    <div class="row" id="pcRow"><span>ATS-PC<br><small id="pcState" class="muted"></small></span></div>
+  </div>
+  <div data-page="display" hidden><button data-go="main">&#8249; Back</button><h1>Display</h1>
+    <label class="row">Brightness <input id="bright" type="range" min="10" max="100"></label>
+  </div>
+  <div data-page="sounds" hidden><button data-go="main">&#8249; Back</button><h1>Sounds</h1>
+    <button class="row" id="mode2"><span>Notifications</span><span id="modeName"></span></button>
+  </div>
+</div>
+
+<div id="splash"></div>
+
+<div class="shade" id="control">
+  <div style="font-size:52px;font-weight:300" id="gTime">--:--</div>
+  <div style="font-size:20px" id="gDate"></div><div class="muted" id="gDay"></div>
+  <div class="toggles">
+    <button id="tWifi" aria-label="Wi-Fi"></button><button id="tData" aria-label="Mobile data"></button><button id="tBt" aria-label="Bluetooth"></button>
+    <button id="tSound" aria-label="Sound mode"></button><button id="tTheme" aria-label="Dark or light"></button>
+  </div>
+</div>
+
+<div class="shade" id="notes"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px"><h1 style="margin:0">Notifications</h1><button class="row" id="clear" style="width:auto;min-height:44px;margin:0">Clear all</button></div><div id="list"></div></div>
+
+<button class="row" id="toast"></button>
+<div class="pop" id="done"><div><h2>Delivery complete</h2><p class="muted">Payment received</p><p style="font-size:42px;font-weight:700" id="pay"></p><button class="blue" id="doneOk">Done</button></div></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const A = window.Android || {scan(){},exit(){},alert(){},brightness(){},open(){}};
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d } catch { return d } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)) } catch {} };
+const svg = (d, s = 30) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24"><path d="${d}"/></svg>`;
+const I = {
+  maps: 'M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
+  radio: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
+  scan: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M7 12h10',
+  settings: 'M4 7h10M18 7h2M4 17h4M12 17h8M16 5v4M10 15v4',
+  logout: 'M10 4H5v16h5M14 8l4 4-4 4M18 12H9',
+  wifi: 'M2 9a15 15 0 0 1 20 0M5.5 13a10 10 0 0 1 13 0M9 16.5a5 5 0 0 1 6 0M12 20h0',
+  data: 'M5 20v-4M10 20v-8M15 20V8M20 20V4', bt: 'M7 7l10 10-5 4V3l5 4L7 17',
+  Sound: 'M4 9v6h4l5 4V5L8 9H4zM17 8a6 6 0 0 1 0 8', Vibrate: 'M9 4h6v16H9zM5 8v8M19 8v8M2 10v4M22 10v4',
+  Silent: 'M4 9v6h4l5 4V5L8 9H4zM17 9l5 6M22 9l-5 6',
+  Dark: 'M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z', Light: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19'
+};
+const apps = [['maps','Maps','#2f9e63'],['radio','Radio','#1db954'],['scan','Scan','#444b59'],['settings','Settings','#7b808c'],['logout','Log Out','#d94a3d']];
+
+let state = {pair: load('pair', ''), on: load('on', true), mode: load('mode', 'Sound'), light: load('light', false)};
+let ws, retry, hostIndex = 0, connected = false, open = null;
+const running = new Set();
+
+apps.forEach(([id, name, color]) => {
+  const b = document.createElement('button'); b.className = 'icon';
+  b.innerHTML = `<span style="background:${color}">${svg(I[id])}</span>${name}`;
+  b.onclick = () => launch(id, color);
+  $('icons').append(b);
+});
+
+function launch(id, color) {
+  if (id === 'logout') return A.exit();
+  if (id === 'scan') return A.scan();
+  const show = () => { $('splash').className = ''; open = id; $(id).classList.add('on'); };
+  if (running.has(id)) return show();
+  running.add(id);
+  $('splash').style.background = color; $('splash').innerHTML = svg(I[id]); $('splash').className = 'on';
+  setTimeout(show, 2000);
+}
+function goHome() { if (open) $(open).classList.remove('on'); open = null; }
+function closeShades() { $('control').classList.remove('on'); $('notes').classList.remove('on'); }
+function onBack() {
+  if (document.querySelector('.shade.on')) return closeShades();
+  const sub = open === 'settings' && document.querySelector('[data-page=main]').hidden;
+  if (sub) return page('main');
+  goHome();
+}
+const page = name => document.querySelectorAll('[data-page]').forEach(p => p.hidden = p.dataset.page !== name);
+document.querySelectorAll('[data-go]').forEach(b => b.onclick = () => page(b.dataset.go));
+
+// ---- link to the PC: atsnav://ip,ip:port/token
+function parsePair(text) {
+  const m = /^atsnav:\/\/([\d.,]+):(\d+)\/([0-9A-F]{32})$/.exec(text);
+  return m && {hosts: m[1].split(','), port: m[2], token: m[3]};
+}
+function onScan(text) {
+  if (!parsePair(text)) return toast('Scanned', text.slice(0, 200));
+  state.pair = text; state.on = true; save('pair', text); save('on', true); hostIndex = 0; connect(); launch('maps', '#2f9e63');
+}
+function connect() {
+  clearTimeout(retry);
+  if (ws) { ws.onclose = null; ws.close(); ws = null; }
+  setConnected(false);
+  const p = parsePair(state.pair);
+  if (!p || !state.on) return;
+  const sock = ws = new WebSocket(`ws://${p.hosts[hostIndex % p.hosts.length]}:${p.port}/${p.token}`);
+  const giveUp = setTimeout(() => sock.close(), 3000);
+  sock.onopen = () => { clearTimeout(giveUp); setConnected(true); };
+  sock.onmessage = e => update(JSON.parse(e.data));
+  sock.onclose = () => { clearTimeout(giveUp); if (!connected) hostIndex++; setConnected(false); retry = setTimeout(connect, 1500); };
+}
+function setConnected(v) { connected = v; if (!v) update({game: false}); render(); }
+
+// ---- live data
+const days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+let fuelWarned = false;
+function update(d) {
+  $('status').textContent = !state.pair ? 'Tap Scan and scan the code on your PC' : !state.on ? 'Wi-Fi is off' : !connected ? 'Looking for your PC...' : !d.game ? 'Waiting for ATS...' : '';
+  if (!d.game) { $('speed').textContent = 0; $('speed').className = ''; $('limit').textContent = '-'; return; }
+  $('speed').textContent = d.speed;
+  $('speed').className = d.limit && d.speed > d.limit ? 'over' : '';
+  $('limit').textContent = d.limit || '-';
+  $('needle').style.transform = `rotate(${d.fuel * 180}deg)`;
+  const m = d.minutes % 1440, h = Math.floor(m / 60), day = Math.floor(d.minutes / 1440);
+  $('gTime').textContent = `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+  $('gDate').textContent = `Day ${day + 1}`; $('gDay').textContent = days[day % 7];
+  const level = Math.min(100, Math.round(d.rest / 660 * 100));   // 660 min taken as fully rested
+  $('batt').querySelector('em').textContent = level + '%';
+  $('batt').querySelector('b').style.width = level + '%';
+  $('batt').className = level <= 15 ? 'low' : '';
+  $('batt').style.visibility = 'visible';
+  if (d.fuel < .15 && !fuelWarned) notify('Low fuel', 'Find a gas station soon');
+  fuelWarned = d.fuel < .15 || (fuelWarned && d.fuel < .2);
+  if (d.note) {
+    const money = '$' + Math.abs(d.amount).toLocaleString('en-US');
+    notify(d.note === 'payment' ? 'Payment received' : 'Account deduction', money);
+    if (d.note === 'payment') { $('pay').textContent = money; $('done').classList.add('on'); }
+  }
+}
+
+// ---- notifications
+let toastTimer;
+function toast(title, body) {
+  const t = $('toast'); t.textContent = ''; t.append(title + ' — ' + body);
+  t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 3500);
+}
+function notify(title, body) {
+  const n = document.createElement('div'); n.className = 'row'; n.style.transition = 'transform .25s';
+  const b = document.createElement('b'); b.textContent = body; n.append(title, b);
+  let x = null;
+  n.onpointerdown = e => x = e.clientX;
+  n.onpointermove = e => { if (x !== null) n.style.transform = `translateX(${e.clientX - x}px)`; };
+  n.onpointerup = e => { if (Math.abs(e.clientX - x) > 90) n.remove(); else n.style.transform = ''; x = null; };
+  $('list').prepend(n);
+  toast(title, body); A.alert(state.mode);
+}
+$('clear').onclick = () => { $('list').textContent = ''; closeShades(); };
+$('doneOk').onclick = () => $('done').classList.remove('on');
+
+// ---- gestures: down from top-left = notifications, down from top = control center, up = close / home
+let start = null;
+addEventListener('pointerdown', e => start = {x: e.clientX, y: e.clientY});
+addEventListener('pointerup', e => {
+  if (!start) return;
+  const dx = e.clientX - start.x, dy = e.clientY - start.y;
+  if (Math.abs(dy) > 60 && Math.abs(dy) > Math.abs(dx)) {
+    const shade = document.querySelector('.shade.on');
+    if (dy > 0 && !shade && start.y < 90) $(start.x < innerWidth / 3 ? 'notes' : 'control').classList.add('on');
+    else if (dy < 0 && shade) closeShades();
+    else if (dy < 0 && start.y > innerHeight - 70) goHome();
+  }
+  start = null;
+});
+
+// ---- toggles and settings
+function render() {
+  document.documentElement.classList.toggle('light', state.light);
+  $('tWifi').innerHTML = svg(I.wifi); $('tWifi').className = state.on ? 'on' : '';
+  $('tData').innerHTML = svg(I.data); $('tBt').innerHTML = svg(I.bt);
+  $('tSound').innerHTML = svg(I[state.mode]); $('tTheme').innerHTML = svg(I[state.light ? 'Light' : 'Dark']);
+  $('modeName').textContent = state.mode;
+  $('sw').classList.toggle('on', state.on);
+  $('pcRow').hidden = !state.on;
+  $('pcState').textContent = connected ? 'Connected' : state.pair ? 'Searching...' : 'Not paired';
+}
+const toggleLink = () => { state.on = !state.on; save('on', state.on); connect(); update({game: false}); };
+const cycleMode = () => { const m = ['Sound','Vibrate','Silent']; state.mode = m[(m.indexOf(state.mode) + 1) % 3]; save('mode', state.mode); render(); A.alert(state.mode); };
+$('link').onclick = $('tWifi').onclick = toggleLink;
+$('tSound').onclick = $('mode2').onclick = cycleMode;
+$('tTheme').onclick = () => { state.light = !state.light; save('light', state.light); render(); };
+$('tData').onclick = () => A.open('data');
+$('tBt').onclick = () => A.open('bluetooth');
+$('bright').value = load('bright', 80);
+$('bright').oninput = e => { save('bright', +e.target.value); A.brightness(+e.target.value); };
+A.brightness(+$('bright').value);
+setInterval(() => $('clock').textContent = new Date().toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}), 1000);
+connect(); update({game: false});
+</script>
