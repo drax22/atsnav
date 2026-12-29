@@ -40,11 +40,54 @@ body{transition:opacity .35s}
 h1{font-size:30px;margin:0 0 18px}
 .row{width:100%;min-height:62px;background:var(--card);border-radius:18px;padding:12px 18px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;text-align:left}
 .switch{width:52px;height:32px;border-radius:16px;background:#777d8a;position:relative;transition:.25s}.switch:after{content:"";position:absolute;width:26px;height:26px;border-radius:13px;background:#fff;left:3px;top:3px;transition:.25s}.switch.on{background:#34c759}.switch.on:after{left:23px}
-#maps{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px}
-#speed{font-size:120px;font-weight:700;line-height:1}#speed.over{color:#e0483c}
-#limit{width:74px;height:74px;border-radius:37px;border:7px solid #d92d20;background:#fff;color:#111;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700}
 .muted{color:var(--muted)}
-#status{position:absolute;top:60px;left:0;right:0;text-align:center}
+#maps{padding:0;--land:#1a212e;--road:#38435a;--major:#56627c;--park:#1f3a33;--block:#232c3c;--panel:#1d212b}
+.light #maps{--land:#f6f7f8;--road:#d2d5da;--major:#aeb2ba;--park:#c6f2d9;--block:#e3e5e9;--panel:#fff}
+#view{position:absolute;inset:0;overflow:hidden;background:var(--land);touch-action:none}
+#tilt{position:absolute;left:-100%;top:-100%;width:300%;height:300%;transform-origin:50% 56%;transition:transform .5s}#svg{width:100%;height:100%}
+#world path{stroke-linejoin:round}.road{stroke:var(--road);stroke-width:14}.major{stroke:var(--major);stroke-width:30}.dash{stroke:#fff;stroke-width:2;stroke-dasharray:14 18;stroke-linecap:butt}
+.park{fill:var(--park);stroke:none}.block{fill:var(--block);stroke:none}
+#casing{stroke:#4a1191;stroke-width:24}#route{stroke:#7a22e0;stroke-width:18}#passed{stroke:#cfaaf7;stroke-width:18}
+#turnMark path{stroke:#fff;stroke-width:5}
+.halo{fill:rgba(90,100,120,.28);stroke:none}.arrow{fill:#35c4f5;stroke:#fff;stroke-width:4}
+.pin circle{fill:#fff;stroke:#2f7cf6;stroke-width:2}.pin path{stroke:#1d212b}.pin.big circle{fill:#ffcc33;stroke:#fff;stroke-width:4}
+#top{position:absolute;left:0;right:0;top:0;background:#000;color:#fff;border-radius:0 0 4px 4px}
+#banner{display:flex;align-items:center;gap:18px;padding:46px 20px 12px}#banner svg{width:52px;height:52px;stroke-width:2.6}
+#banner b{display:block;font-size:24px}#banner span{font-size:20px;font-weight:600;color:#46c8f5}
+#lanes{display:none;justify-content:center;gap:22px;padding:42px 0 10px;background:#222327}#lanes.on{display:flex}#lanes.on+#banner{padding-top:12px}
+#lanes svg{width:40px;height:46px;color:#767a84;stroke-width:2.8}#lanes svg.go{color:#fff}
+body:has(#maps.on) #bar{color:#fff}
+body:has(#kinds.on) #meter{opacity:0}
+#foot:not(.up) #job,.alerting #job{visibility:hidden}
+#status{position:absolute;top:126px;left:14px;font-size:12px;padding:6px 12px;border-radius:14px;background:var(--panel);color:var(--muted);box-shadow:0 2px 8px rgba(0,0,0,.2);pointer-events:none}#status:empty{display:none}
+#side{position:absolute;right:14px;top:190px;display:flex;flex-direction:column;gap:12px}
+#side button,#gas{width:56px;height:56px;border-radius:18px;background:var(--panel);box-shadow:0 3px 10px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center}
+#side svg{width:28px;height:28px}
+#meter,#gas,#street,#kinds,#card{position:absolute;transition:bottom .3s,opacity .2s}
+#meter{left:14px;bottom:136px}#dial{width:72px;height:72px;border-radius:36px;background:#0c0d10;color:#fff;border:5px dashed #6b7080;outline:4px solid #0c0d10;margin:4px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#speed{font-size:28px;font-weight:800;line-height:1}#speed.over{color:#ff4d3d}#dial small{font-size:10px}
+#limit{position:absolute;left:58px;top:-14px;width:40px;height:40px;border-radius:20px;border:4px solid #d92d20;background:#fff;color:#111;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700}
+#gas{right:14px;bottom:140px;width:68px;height:68px}#gas svg{width:56px}#gas path{stroke-width:3}#gas text{fill:currentColor;stroke:none;font-size:11px}
+#needle{stroke:#ff8a2a;stroke-width:3;transform-origin:30px 34px;transition:transform .5s}
+#street{left:50%;transform:translateX(-50%);bottom:146px;max-width:44vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:12px 18px;border-radius:22px;background:var(--panel);font-weight:700;font-size:13px;box-shadow:0 3px 10px rgba(0,0,0,.3)}#street:empty{display:none}
+#foot{position:absolute;left:6px;right:6px;bottom:22px;height:104px;overflow:hidden;background:var(--panel);border-radius:26px;box-shadow:0 -4px 16px rgba(0,0,0,.25);transition:height .35s cubic-bezier(.32,.72,0,1)}
+#foot.up{height:40vh}
+#foot>i,#results>i{display:block;width:56px;height:5px;border-radius:3px;background:#9aa0ab;margin:9px auto 4px}
+#footRow{display:flex;align-items:center;justify-content:space-between;padding:4px 14px;text-align:center}
+.fb{width:60px;height:60px;border-radius:18px;background:rgba(130,140,160,.14);display:flex;align-items:center;justify-content:center}.fb svg{width:28px;height:28px}.fb.on{background:#1a9cff;color:#fff}
+#eta{display:block;font-size:27px}#left{font-size:14px}
+#job{padding:14px 20px;overflow:auto;height:calc(40vh - 100px);touch-action:pan-y}#job div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid rgba(130,140,160,.25)}#job b{text-align:right}
+#kinds{left:20px;bottom:136px;display:flex;flex-direction:column;gap:10px;opacity:0;transform:translateY(30px);pointer-events:none;transition:opacity .25s,transform .3s cubic-bezier(.32,.72,0,1);z-index:1}
+#kinds.on{opacity:1;transform:none;pointer-events:auto}#kinds button{width:60px;height:60px;border-radius:30px;background:var(--panel);box-shadow:0 3px 12px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center}#kinds svg{width:30px;height:30px}
+#kinds.on~#card{display:none}
+#results{position:absolute;left:0;right:0;bottom:0;max-height:62vh;overflow:auto;background:var(--panel);border-radius:26px 26px 0 0;padding:0 18px 26px;transform:translateY(105%);transition:transform .35s cubic-bezier(.32,.72,0,1);box-shadow:0 -4px 18px rgba(0,0,0,.3);touch-action:pan-y;z-index:2}
+#results.on{transform:none}#results h2{margin-top:8px}
+.place{display:flex;gap:14px;align-items:center;width:100%;padding:12px 0;border-bottom:1px solid rgba(130,140,160,.25);text-align:left}.place span{width:46px;height:46px;border-radius:23px;background:rgba(26,156,255,.14);color:#1a9cff;display:flex;align-items:center;justify-content:center}.place svg{width:26px;height:26px}.place small{display:block;color:var(--muted)}
+#card{left:14px;right:14px;bottom:86px;background:var(--panel);border-radius:28px;padding:18px;box-shadow:0 6px 20px rgba(0,0,0,.35);opacity:0;visibility:hidden;transform:translateY(30px);transition:opacity .25s,transform .3s,visibility .3s}
+.alerting #card{opacity:1;visibility:visible;transform:none}#card>div{display:flex;gap:12px;align-items:center}#card>div+div{margin-top:14px}#card svg{width:34px;height:34px;flex:none}#card b{font-size:18px}
+#card button{flex:1;height:48px;border-radius:24px;background:rgba(130,140,160,.16);color:#1a9cff;font-weight:700}#card button.yes{background:#1a9cff;color:#fff}
+.alerting #foot{height:62px}.alerting #foot>i,.alerting .fb,.alerting #street{display:none}.alerting #footRow{justify-content:center}.alerting #footRow div{display:flex;gap:10px;align-items:baseline}.alerting #eta{font-size:15px}
+.alerting #meter{bottom:230px}.alerting #gas{bottom:234px}
 .shade{position:fixed;inset:0;z-index:4;background:rgba(12,14,20,.96);color:#fff;padding:56px 18px;transform:translateY(-101%);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
 .shade.on{transform:none}
 .shade .row{background:#232835}
@@ -63,10 +106,22 @@ h1{font-size:30px;margin:0 0 18px}
 
 <div class="screen" id="home"><div id="hero"><div id="hDay"></div><div id="hClock"></div></div><div class="grid" id="icons"></div></div>
 
-<div class="screen app" id="maps"><p id="status" class="muted"></p>
-  <div id="speed">0</div><div class="muted">mph</div>
-  <div id="limit">-</div>
-  <svg id="gauge" width="220" height="130" viewBox="0 0 220 130" aria-label="Fuel gauge"><path d="M25 115A85 85 0 0 1 195 115" stroke-width="3"/><path d="M25 115h12M50 55l9 9M110 30v12M170 55l-9 9M195 115h-12"/><text x="6" y="120" fill="currentColor" stroke="none" font-size="16">E</text><text x="204" y="120" fill="currentColor" stroke="none" font-size="16">F</text><line id="needle" x1="110" y1="115" x2="40" y2="115" stroke="#ff8a2a" stroke-width="4" style="transform-origin:110px 115px;transition:transform .5s"/></svg>
+<div class="screen app" id="maps">
+  <div id="view"><div id="tilt"><svg id="svg"><g id="world"></g></svg></div></div>
+  <div id="top"><div id="lanes"></div><div id="banner"><svg id="turnIcon" viewBox="0 0 24 24"></svg><div><b id="turnDist"></b><span id="turnName"></span></div></div></div>
+  <p id="status"></p>
+  <div id="side"><button id="sound" aria-label="Sound mode"></button><button id="compass" aria-label="North up"><svg viewBox="0 0 24 24"><path d="M12 3l4 9H8z" style="fill:#e0483c;stroke:none"/><path d="M12 21l-4-9h8z" style="fill:#9aa1ad;stroke:none"/></svg></button></div>
+  <div id="meter"><div id="dial"><div id="speed">0</div><small>mph</small></div><div id="limit">-</div></div>
+  <button id="street"></button>
+  <div id="gas" aria-label="Fuel gauge"><svg viewBox="0 0 60 44"><path d="M8 34A22 22 0 0 1 52 34"/><text x="3" y="43">E</text><text x="49" y="43">F</text><line id="needle" x1="30" y1="34" x2="10" y2="34"/></svg></div>
+  <div id="kinds"></div>
+  <div id="card"></div>
+  <div id="foot"><i></i><div id="footRow">
+    <button id="search" class="fb" aria-label="Search"><svg viewBox="0 0 24 24"><path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L21 21"/></svg></button>
+    <div><b id="eta">--:--</b><span id="left"></span></div>
+    <button id="track" class="fb" aria-label="Tracking"><svg viewBox="0 0 24 24"><path d="M12 3l7 17-7-4-7 4z"/></svg></button>
+  </div><div id="job"></div></div>
+  <div id="results"></div>
 </div>
 
 <div class="screen app" id="radio"><h1>Radio</h1><p class="muted">Coming in a later build.</p></div>
@@ -263,11 +318,12 @@ function showClock(minutes = null) {
 }
 function update(d) {
   $('status').textContent = !state.pair ? 'Tap Scan and scan the code on your PC' : !state.on ? 'Wi-Fi is off' : !connected ? 'Looking for your PC...' : !d.game ? 'Waiting for ATS...' : '';
+  if (window.navUpdate) navUpdate(d);
   if (!d.game) { before = null; showClock(); $('speed').textContent = 0; $('speed').className = ''; $('limit').textContent = '-'; return; }
   $('speed').textContent = d.speed;
   $('speed').className = d.limit && d.speed > d.limit ? 'over' : '';
   $('limit').textContent = d.limit || '-';
-  $('needle').style.transform = `rotate(${d.fuel * 180}deg)`;
+  document.querySelectorAll('#needle').forEach(n => n.style.transform = `rotate(${d.fuel * 180}deg)`);
   checkSleep(d);
   const day = Math.floor(d.minutes / 1440);
   $('gTime').textContent = clockText(d.minutes);
@@ -301,7 +357,8 @@ function notify(title, body) {
   n.onpointermove = e => { if (x !== null) n.style.transform = `translateX(${e.clientX - x}px)`; };
   n.onpointerup = e => { if (Math.abs(e.clientX - x) > 90) n.remove(); else n.style.transform = ''; x = null; };
   $('list').prepend(n);
-  toast(title, body); A.alert(state.mode);
+  if (!(open === 'maps' && title === 'Low fuel')) toast(title, body);   // the map shows its own card
+  A.alert(state.mode);
 }
 $('clear').onclick = () => { $('list').textContent = ''; closeShades(); };
 $('doneOk').onclick = () => $('done').classList.remove('on');
@@ -319,7 +376,7 @@ addEventListener('pointerup', e => {
   if (dy > 0 && !shade && from.y < 90) $(from.x < innerWidth / 3 ? 'notes' : 'control').classList.add('on');
   else if (dy < 0 && shade) closeShades();
   // from the bottom edge: short swipe = home, long swipe = running apps
-  else if (dy < 0 && from.y > innerHeight - 70) -dy > innerHeight * .28 ? showSwitcher() : goHome();
+  else if (dy < 0 && from.y > innerHeight - (open === 'maps' ? 26 : 70)) -dy > innerHeight * .28 ? showSwitcher() : goHome();
 });
 $('cards').onclick = $('switcher').onclick = e => { if (e.target === $('cards') || e.target === $('switcher')) $('switcher').classList.remove('on'); };
 
@@ -328,7 +385,7 @@ function render() {
   document.documentElement.classList.toggle('light', state.light);
   $('tWifi').innerHTML = svg(I.wifi); $('tWifi').className = state.on ? 'on' : '';
   $('tData').innerHTML = svg(I.data); $('tBt').innerHTML = svg(I.bt);
-  $('tSound').innerHTML = svg(I[state.mode]); $('tTheme').innerHTML = svg(I[state.light ? 'Light' : 'Dark']);
+  $('tSound').innerHTML = svg(I[state.mode]); $('sound').innerHTML = svg(I[state.mode]); $('tTheme').innerHTML = svg(I[state.light ? 'Light' : 'Dark']);
   $('modeName').textContent = state.mode;
   $('sw').classList.toggle('on', state.on);
   $('pcRow').hidden = !state.on;
@@ -345,5 +402,6 @@ $('bright').value = load('bright', 80);
 $('bright').oninput = e => { save('bright', +e.target.value); A.brightness(+e.target.value); };
 A.brightness(+$('bright').value);
 setInterval(() => showClock(gameMinutes), 1000);
-connect(); update({game: false});
 </script>
+<script src="nav.js"></script>
+<script>connect(); update({game: false});</script>

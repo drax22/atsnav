@@ -2,6 +2,7 @@ using System.IO.MemoryMappedFiles;
 using System.Net.Sockets;
 using System.Reflection;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using QRCoder;
 
@@ -17,6 +18,9 @@ static class Program
 }
 
 // Offsets come from scs-telemetry-common.hpp (plugin revision 12), checked with offsetof.
+record Job(string cargo, float weight, string srcCity, string srcCompany, string dstCity, string dstCompany,
+           long income, uint plannedKm, uint deadline);
+
 record Telemetry(bool Paused, uint Revision, uint Game, uint GameMinutes, int RestMinutes,
                  float FuelCapacity, float Speed, float Fuel, float SpeedLimit)
 {
@@ -24,7 +28,13 @@ record Telemetry(bool Paused, uint Revision, uint Game, uint GameMinutes, int Re
     public bool[] Events { get; init; } = new bool[6];   // cancelled, delivered, fined, tollgate, ferry, train
     public long[] Amounts { get; init; } = new long[6];
 
+    public float RouteDistance { get; init; }   // metres, from the game's own GPS
+    public float RouteTime { get; init; }       // game seconds
+    public Job? Job { get; init; }
+
     public const int Size = 32 * 1024;
+
+    static string Text(byte[] b, int at) => Encoding.UTF8.GetString(b, at, 64).Split('\0')[0];
 
     public static Telemetry? Read()
     {
@@ -50,6 +60,12 @@ record Telemetry(bool Paused, uint Revision, uint Game, uint GameMinutes, int Re
         BitConverter.ToSingle(b, 1000),
         BitConverter.ToSingle(b, 1068))
     {
+        RouteDistance = BitConverter.ToSingle(b, 1060),
+        RouteTime = BitConverter.ToSingle(b, 1064),
+        Job = b[4300] == 0 ? null : new Job(   // b[4300] = onJob
+            Text(b, 2620), BitConverter.ToSingle(b, 748),
+            Text(b, 3004), Text(b, 3132), Text(b, 2748), Text(b, 2876),
+            (long)BitConverter.ToUInt64(b, 4000), BitConverter.ToUInt32(b, 100), BitConverter.ToUInt32(b, 88)),
         Events = Enumerable.Range(0, 6).Select(i => b[4302 + i] != 0).ToArray(),
         Amounts = Enumerable.Range(0, 6).Select(i => BitConverter.ToInt64(b, 4200 + i * 8)).ToArray(),
     };
@@ -162,9 +178,10 @@ class MainForm : Form
         var fined = s / 30 % 2 == 1;
         var slept = s >= 40;   // one 10 hour sleep, 40 seconds in
         var delivered = (s + 15) / 45 % 2 == 1;
-        return new Telemetry(false, 12, 2, (uint)(1440 + 480 + s + (slept ? 600 : 0)), slept ? 660 - (s - 40) % 600 : 200 - s, 570f,
-            24f + 8f * MathF.Sin(demoTicks / 40f), 400f - s % 400, 29.06f)
+        return new Telemetry(false, 12, 2, (uint)(1440 + 480 + s + (slept ? 600 : 0)), slept ? 660 - (s - 40) % 600 : 100 - s, 570f,
+            24f + 8f * MathF.Sin(demoTicks / 40f), 110f - s % 100, 29.06f)
         {
+            Job = new Job("Lumber (sample)", 18000f, "Sample City", "Sample Yard", "Sample Town", "Sample Depot", 12480, 420, 4000),
             Events = new[] { false, delivered, fined, false, false, false },
             Amounts = new long[] { 0, 12480, 550, 0, 0, 0 },
         };
@@ -205,6 +222,7 @@ class MainForm : Form
                     $"Fuel: {t.Fuel * Gallons:0} gal ({fuel:P0})\n" +
                     $"Rest needed in: {rest / 60}h {rest % 60}m";
 
-        server.Broadcast(JsonSerializer.Serialize(new { game = true, speed, limit, fuel, rest, minutes = t.GameMinutes, note, amount }));
+        server.Broadcast(JsonSerializer.Serialize(new { game = true, speed, limit, fuel, rest, minutes = t.GameMinutes, note, amount,
+            demo = demo.Checked, routeDist = t.RouteDistance, routeTime = t.RouteTime, job = t.Job }));
     }
 }
