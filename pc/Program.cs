@@ -5,8 +5,16 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using QRCoder;
 
-ApplicationConfiguration.Initialize();
-Application.Run(new MainForm());
+static class Program
+{
+    // STAThread is required: without it the Windows folder picker hangs the app.
+    [STAThread]
+    static void Main()
+    {
+        ApplicationConfiguration.Initialize();
+        Application.Run(new MainForm());
+    }
+}
 
 // Offsets come from scs-telemetry-common.hpp (plugin revision 12), checked with offsetof.
 record Telemetry(bool Paused, uint Revision, uint Game, uint GameMinutes, int RestMinutes,
