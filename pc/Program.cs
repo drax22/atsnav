@@ -152,8 +152,9 @@ class MainForm : Form
     {
         var s = ++demoTicks / 10;
         var fined = s / 30 % 2 == 1;
+        var slept = s >= 40;   // one 10 hour sleep, 40 seconds in
         var delivered = (s + 15) / 45 % 2 == 1;
-        return new Telemetry(false, 12, 2, (uint)(1440 + 480 + s), 600 - s % 600, 570f,
+        return new Telemetry(false, 12, 2, (uint)(1440 + 480 + s + (slept ? 600 : 0)), slept ? 660 - (s - 40) % 600 : 200 - s, 570f,
             24f + 8f * MathF.Sin(demoTicks / 40f), 400f - s % 400, 29.06f)
         {
             Events = new[] { false, delivered, fined, false, false, false },
@@ -164,6 +165,7 @@ class MainForm : Form
     void ShowLive()
     {
         const float Mph = 2.236936f, Gallons = 0.264172f;
+        if (!demo.Checked) demoTicks = 0;
         var t = demo.Checked ? Demo() : Telemetry.Read();
         phones.Text = $"Phones connected: {server.Count}";
         if (t is null || t.Revision != 12)

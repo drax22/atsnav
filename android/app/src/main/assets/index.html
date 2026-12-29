@@ -10,15 +10,33 @@ html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);fon
 button{border:0;background:none;color:inherit;font:inherit}
 svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .screen{position:fixed;inset:0;background:var(--bg);padding:64px 18px 24px}
-.app{transform:scale(.86);opacity:0;pointer-events:none;transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .25s}
-.app.on{transform:none;opacity:1;pointer-events:auto}
+.app{transform:scale(.15);opacity:0;border-radius:40px;overflow:hidden;pointer-events:none;transition:transform .42s cubic-bezier(.32,.72,0,1),opacity .3s,border-radius .42s}
+.app.on{transform:none;opacity:1;border-radius:0;pointer-events:auto}
 #bar{position:fixed;left:22px;right:22px;top:16px;height:24px;display:flex;justify-content:space-between;align-items:center;font-weight:600;z-index:3;pointer-events:none}
 #batt{display:flex;align-items:center;gap:6px}#batt i{width:28px;height:14px;border:1.5px solid;border-radius:4px;padding:1.5px}#batt i b{display:block;height:100%;background:currentColor;border-radius:1px}
 #batt.low{color:#e0483c}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:22px 12px;margin-top:8px}
 .icon{display:flex;flex-direction:column;align-items:center;gap:7px;font-size:12px}
 .icon span{width:64px;height:64px;border-radius:16px;display:flex;align-items:center;justify-content:center;color:#fff}
-.icon:active span{transform:scale(.92)}
+button{transition:scale .2s,background .25s}button:active{scale:.94}
+.icon span{transition:transform .2s}.icon:active span{transform:scale(.9)}
+#home{transition:transform .42s cubic-bezier(.32,.72,0,1),opacity .3s;background:linear-gradient(160deg,#1b2740,var(--bg) 70%)}.light #home{background:linear-gradient(160deg,#cfdcf5,var(--bg) 70%)}
+body.inapp #home{transform:scale(1.08);opacity:.4}
+#hero{text-align:center;margin:18px 0 34px}#hClock{font-size:72px;font-weight:300;line-height:1.1}
+[data-page]:not([hidden]){animation:slide .35s cubic-bezier(.32,.72,0,1)}@keyframes slide{from{transform:translateX(40px);opacity:0}}
+#list .row{animation:drop .35s cubic-bezier(.32,.72,0,1)}@keyframes drop{from{transform:translateY(-20px);opacity:0}}
+.pop.on div{animation:pop .35s cubic-bezier(.32,.72,0,1)}@keyframes pop{from{transform:scale(.8);opacity:0}}
+#switcher{position:fixed;inset:0;z-index:3;background:rgba(10,12,18,.96);color:#fff;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}#switcher.on{opacity:1;visibility:visible}
+#closeAll{position:absolute;right:20px;top:56px;width:auto;min-height:44px;background:#2c3340}
+#cards{position:absolute;left:0;right:0;top:128px;display:flex;gap:16px;padding:0 20vw;overflow-x:auto;touch-action:pan-x}
+.card{flex:0 0 60vw;height:calc(60vh + 30px);touch-action:pan-x;transition:transform .3s,opacity .3s;animation:pop .35s cubic-bezier(.32,.72,0,1)}
+.card>small{display:block;height:30px;font-weight:600;font-size:14px}
+.thumb{width:60vw;height:60vh;overflow:hidden;border-radius:26px;background:var(--bg);color:var(--text);pointer-events:none}
+.thumb>.screen{position:relative;width:100vw;height:100vh;transform:scale(.6);transform-origin:0 0;opacity:1;border-radius:0;transition:none}
+#none{position:absolute;top:45%;left:0;right:0;text-align:center}
+#sleep{position:fixed;inset:0;z-index:8;background:#000;color:#8e94a3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;opacity:0;visibility:hidden;transition:opacity 1s,visibility 1s}#sleep.on{opacity:1;visibility:visible}
+body{transition:opacity .35s}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 h1{font-size:30px;margin:0 0 18px}
 .row{width:100%;min-height:62px;background:var(--card);border-radius:18px;padding:12px 18px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;text-align:left}
 .switch{width:52px;height:32px;border-radius:16px;background:#777d8a;position:relative;transition:.25s}.switch:after{content:"";position:absolute;width:26px;height:26px;border-radius:13px;background:#fff;left:3px;top:3px;transition:.25s}.switch.on{background:#34c759}.switch.on:after{left:23px}
@@ -38,12 +56,12 @@ h1{font-size:30px;margin:0 0 18px}
 .pop{position:fixed;inset:0;z-index:6;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center}.pop.on{display:flex}
 .pop div{width:300px;border-radius:30px;background:var(--card);padding:28px 24px;text-align:center}
 .blue{width:100%;height:50px;border-radius:16px;background:#1565d8;color:#fff;font-weight:600;margin-top:16px}
-#splash{position:fixed;inset:0;z-index:2;display:none;align-items:center;justify-content:center;color:#fff}#splash.on{display:flex}#splash svg{width:110px;height:110px}
+#splash{position:fixed;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;color:#fff;transform:scale(.15);opacity:0;border-radius:40px;pointer-events:none;transition:transform .42s cubic-bezier(.32,.72,0,1),opacity .3s,border-radius .42s}#splash.on{transform:none;opacity:1;border-radius:0;pointer-events:auto}#splash svg{width:110px;height:110px}
 </style>
 
 <div id="bar"><span id="clock"></span><span id="batt" style="visibility:hidden"><em style="font-style:normal"></em><i><b></b></i></span></div>
 
-<div class="screen" id="home"><div class="grid" id="icons"></div></div>
+<div class="screen" id="home"><div id="hero"><div id="hDay"></div><div id="hClock"></div></div><div class="grid" id="icons"></div></div>
 
 <div class="screen app" id="maps"><p id="status" class="muted"></p>
   <div id="speed">0</div><div class="muted">mph</div>
@@ -72,6 +90,8 @@ h1{font-size:30px;margin:0 0 18px}
 </div>
 
 <div id="splash"></div>
+<div id="switcher"><button class="row" id="closeAll">Close all</button><div id="cards"></div><p id="none">No open apps</p></div>
+<div id="sleep"><svg width="70" height="70" viewBox="0 0 24 24" style="fill:currentColor"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg><div id="slept" style="font-size:34px;font-weight:300"></div><div id="sleptAt"></div><small>Tap to wake</small></div>
 
 <div class="shade" id="control">
   <div style="font-size:52px;font-weight:300" id="gTime">--:--</div>
@@ -109,28 +129,95 @@ const apps = [['maps','Maps','#2f9e63'],['radio','Radio','#1db954'],['scan','Sca
 
 let state = {pair: load('pair', ''), on: load('on', true), mode: load('mode', 'Sound'), light: load('light', false)};
 let ws, retry, hostIndex = 0, connected = false, open = null;
-const running = new Set();
+const running = [];
 
 apps.forEach(([id, name, color]) => {
   const b = document.createElement('button'); b.className = 'icon';
   b.innerHTML = `<span style="background:${color}">${svg(I[id])}</span>${name}`;
-  b.onclick = () => launch(id, color);
+  b.onclick = () => launch(id, color, b.firstChild);
   $('icons').append(b);
 });
 
-function launch(id, color) {
-  if (id === 'logout') return A.exit();
+let splashTimer, origin = '50% 50%';
+function launch(id, color, from) {
+  if (id === 'logout') { document.body.style.opacity = 0; return setTimeout(() => { A.exit(); document.body.style.opacity = 1; }, 350); }
   if (id === 'scan') return A.scan();
-  const show = () => { $('splash').className = ''; open = id; $(id).classList.add('on'); };
-  if (running.has(id)) return show();
-  running.add(id);
-  $('splash').style.background = color; $('splash').innerHTML = svg(I[id]); $('splash').className = 'on';
-  setTimeout(show, 2000);
+  if (from) { const r = from.getBoundingClientRect(); origin = `${r.x + r.width / 2}px ${r.y + r.height / 2}px`; }
+  $(id).style.transformOrigin = origin;
+  const show = () => {
+    if (open && open !== id) $(open).classList.remove('on');
+    open = id; $(id).classList.add('on'); $('splash').classList.remove('on'); document.body.classList.add('inapp');
+  };
+  clearTimeout(splashTimer);
+  const i = running.indexOf(id);
+  if (i >= 0) { running.splice(i, 1); running.unshift(id); return show(); }
+  running.unshift(id);
+  const s = $('splash'); s.style.transformOrigin = origin; s.style.background = color; s.innerHTML = svg(I[id]); s.classList.add('on');
+  splashTimer = setTimeout(show, 2000);
 }
-function goHome() { if (open) $(open).classList.remove('on'); open = null; }
+function goHome() {
+  clearTimeout(splashTimer); $('splash').classList.remove('on');
+  if (open) $(open).classList.remove('on');
+  open = null; document.body.classList.remove('inapp'); $('switcher').classList.remove('on');
+}
+
+// ---- running apps: each card is a snapshot of the app's screen
+function showSwitcher() {
+  clearTimeout(splashTimer); $('splash').classList.remove('on');
+  $('cards').textContent = '';
+  running.forEach(id => {
+    const [, name, color] = apps.find(a => a[0] === id);
+    const card = document.createElement('div'); card.className = 'card'; card.innerHTML = `<small>${name}</small><div class="thumb"></div>`;
+    const snap = $(id).cloneNode(true); snap.classList.remove('app'); snap.style.transformOrigin = '0 0';
+    card.lastChild.append(snap);
+    let y = null, moved = 0;
+    card.onpointerdown = e => { y = e.clientY; moved = 0; card.setPointerCapture(e.pointerId); };
+    card.onpointermove = e => { if (y === null) return; moved = e.clientY - y; card.style.transform = `translateY(${moved}px)`; card.style.opacity = 1 - Math.abs(moved) / 500; };
+    card.onpointercancel = () => { y = null; card.style.transform = card.style.opacity = ''; };
+    card.onpointerup = () => {
+      if (y === null) return; y = null;
+      if (Math.abs(moved) > 100) {
+        card.style.transform = `translateY(${Math.sign(moved) * 100}vh)`; card.style.opacity = 0;
+        setTimeout(() => { closeApp(id); card.remove(); }, 300);
+      } else {
+        card.style.transform = card.style.opacity = '';
+        if (Math.abs(moved) < 8) { $('switcher').classList.remove('on'); launch(id, color); }
+      }
+    };
+    $('cards').append(card);
+  });
+  $('none').hidden = running.length > 0;
+  $('switcher').classList.add('on');
+}
+function closeApp(id) {
+  const i = running.indexOf(id); if (i >= 0) running.splice(i, 1);
+  $(id).classList.remove('on');
+  if (id === 'settings') page('main');
+  if (open === id) { open = null; document.body.classList.remove('inapp'); }
+  $('none').hidden = running.length > 0;
+}
+$('closeAll').onclick = () => { [...running].forEach(closeApp); $('cards').textContent = ''; goHome(); };
+
+// ---- sleep: game time jumps forward while the rest level goes up
+let before = null;
+function clockText(minutes) {
+  const m = minutes % 1440, h = Math.floor(m / 60);
+  return `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+}
+function checkSleep(d) {
+  if (before && d.minutes - before.minutes >= 240 && d.rest > before.rest + 120) {
+    const len = d.minutes - before.minutes;
+    $('slept').textContent = `${Math.floor(len / 60)}h ${String(len % 60).padStart(2, '0')}m`;
+    $('sleptAt').textContent = `${clockText(before.minutes)} → ${clockText(d.minutes)}`;
+    closeShades(); $('sleep').classList.add('on'); A.brightness(10);
+  }
+  before = {minutes: d.minutes, rest: d.rest};
+}
+$('sleep').onclick = () => { $('sleep').classList.remove('on'); A.brightness(+$('bright').value); };
 function closeShades() { $('control').classList.remove('on'); $('notes').classList.remove('on'); }
 function onBack() {
   if (document.querySelector('.shade.on')) return closeShades();
+  if ($('switcher').classList.contains('on')) return $('switcher').classList.remove('on');
   const sub = open === 'settings' && document.querySelector('[data-page=main]').hidden;
   if (sub) return page('main');
   goHome();
@@ -164,15 +251,27 @@ function setConnected(v) { connected = v; if (!v) update({game: false}); render(
 // ---- live data
 const days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 let fuelWarned = false;
+// game clock while connected, phone clock otherwise
+let gameMinutes = null;
+function showClock(minutes = null) {
+  gameMinutes = minutes;
+  const now = new Date();
+  const time = minutes === null ? now.toLocaleTimeString('en-US', {hour: 'numeric', minute: '2-digit'}) : clockText(minutes);
+  $('clock').textContent = time;
+  $('hClock').textContent = time.replace(/ [AP]M/, '');
+  $('hDay').textContent = minutes === null ? now.toLocaleDateString('en-US', {weekday: 'long'}) : days[Math.floor(minutes / 1440) % 7];
+}
 function update(d) {
   $('status').textContent = !state.pair ? 'Tap Scan and scan the code on your PC' : !state.on ? 'Wi-Fi is off' : !connected ? 'Looking for your PC...' : !d.game ? 'Waiting for ATS...' : '';
-  if (!d.game) { $('speed').textContent = 0; $('speed').className = ''; $('limit').textContent = '-'; return; }
+  if (!d.game) { before = null; showClock(); $('speed').textContent = 0; $('speed').className = ''; $('limit').textContent = '-'; return; }
   $('speed').textContent = d.speed;
   $('speed').className = d.limit && d.speed > d.limit ? 'over' : '';
   $('limit').textContent = d.limit || '-';
   $('needle').style.transform = `rotate(${d.fuel * 180}deg)`;
-  const m = d.minutes % 1440, h = Math.floor(m / 60), day = Math.floor(d.minutes / 1440);
-  $('gTime').textContent = `${h % 12 || 12}:${String(m % 60).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`;
+  checkSleep(d);
+  const day = Math.floor(d.minutes / 1440);
+  $('gTime').textContent = clockText(d.minutes);
+  showClock(d.minutes);
   $('gDate').textContent = `Day ${day + 1}`; $('gDay').textContent = days[day % 7];
   const level = Math.min(100, Math.round(d.rest / 660 * 100));   // 660 min taken as fully rested
   $('batt').querySelector('em').textContent = level + '%';
@@ -210,17 +309,19 @@ $('doneOk').onclick = () => $('done').classList.remove('on');
 // ---- gestures: down from top-left = notifications, down from top = control center, up = close / home
 let start = null;
 addEventListener('pointerdown', e => start = {x: e.clientX, y: e.clientY});
+addEventListener('pointercancel', () => start = null);
 addEventListener('pointerup', e => {
   if (!start) return;
-  const dx = e.clientX - start.x, dy = e.clientY - start.y;
-  if (Math.abs(dy) > 60 && Math.abs(dy) > Math.abs(dx)) {
-    const shade = document.querySelector('.shade.on');
-    if (dy > 0 && !shade && start.y < 90) $(start.x < innerWidth / 3 ? 'notes' : 'control').classList.add('on');
-    else if (dy < 0 && shade) closeShades();
-    else if (dy < 0 && start.y > innerHeight - 70) goHome();
-  }
-  start = null;
+  const dx = e.clientX - start.x, dy = e.clientY - start.y, from = start; start = null;
+  if ($('sleep').classList.contains('on') || $('switcher').classList.contains('on')) return;
+  if (Math.abs(dy) <= 60 || Math.abs(dy) <= Math.abs(dx)) return;
+  const shade = document.querySelector('.shade.on');
+  if (dy > 0 && !shade && from.y < 90) $(from.x < innerWidth / 3 ? 'notes' : 'control').classList.add('on');
+  else if (dy < 0 && shade) closeShades();
+  // from the bottom edge: short swipe = home, long swipe = running apps
+  else if (dy < 0 && from.y > innerHeight - 70) -dy > innerHeight * .28 ? showSwitcher() : goHome();
 });
+$('cards').onclick = $('switcher').onclick = e => { if (e.target === $('cards') || e.target === $('switcher')) $('switcher').classList.remove('on'); };
 
 // ---- toggles and settings
 function render() {
@@ -243,6 +344,6 @@ $('tBt').onclick = () => A.open('bluetooth');
 $('bright').value = load('bright', 80);
 $('bright').oninput = e => { save('bright', +e.target.value); A.brightness(+e.target.value); };
 A.brightness(+$('bright').value);
-setInterval(() => $('clock').textContent = new Date().toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}), 1000);
+setInterval(() => showClock(gameMinutes), 1000);
 connect(); update({game: false});
 </script>
