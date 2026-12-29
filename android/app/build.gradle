@@ -1,0 +1,22 @@
+plugins { id 'com.android.application' version '8.5.2' }
+
+android {
+    namespace 'com.drax22.atsnav'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.drax22.atsnav.hello'
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName '0.1'
+    }
+    signingConfigs {
+        release {
+            storeFile file(System.getenv('KEYSTORE_FILE') ?: 'missing.jks')
+            storePassword System.getenv('KEYSTORE_PASSWORD')
+            keyAlias 'atsnav'
+            keyPassword System.getenv('KEYSTORE_PASSWORD')
+        }
+    }
+    buildTypes { release { signingConfig signingConfigs.release } }
+}

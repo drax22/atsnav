@@ -1,0 +1,74 @@
+name: build
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  pc:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch telemetry plugin
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --repo RenCloud/scs-sdk-plugin --dir dl --pattern '*'
+          Get-ChildItem dl -Filter *.zip | ForEach-Object { Expand-Archive $_.FullName -DestinationPath "dl/$($_.BaseName)" }
+          $dll = Get-ChildItem dl -Recurse -Filter scs-telemetry.dll | Where-Object FullName -match '64' | Select-Object -First 1
+          if (-not $dll) { Get-ChildItem dl -Recurse | ForEach-Object FullName; throw '64-bit plugin DLL not found' }
+          New-Item -ItemType Directory pc/plugin -Force | Out-Null
+          Copy-Item $dll.FullName pc/plugin/scs-telemetry.dll
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet publish pc -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pc
+          path: out/AtsNav.exe
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Build signed APK
+        run: |
+          # Throwaway key: fine for an install test. The real app gets a permanent key kept in repo secrets.
+          export KEYSTORE_PASSWORD=$(openssl rand -hex 16) KEYSTORE_FILE=$RUNNER_TEMP/test.jks
+          keytool -genkeypair -keystore "$KEYSTORE_FILE" -storepass "$KEYSTORE_PASSWORD" -alias atsnav \
+            -keyalg RSA -keysize 2048 -validity 10000 -dname CN=AtsNavTest
+          gradle -p android :app:assembleRelease
+            "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify android/app/build/outputs/apk/release/app-release.apk
+          mkdir out && cp android/app/build/outputs/apk/release/app-release.apk out/atsnav-hello.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: out/atsnav-hello.apk
+
+  release:
+    needs: [pc, android]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: files
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release delete test-build --yes --cleanup-tag || true
+          gh release create test-build files/* --prerelease --target "$GITHUB_SHA" --title "Test build" --notes "AtsNav.exe for PC, atsnav-hello.apk for the phone."
