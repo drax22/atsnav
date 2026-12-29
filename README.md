@@ -2,7 +2,7 @@
 
 Personal phone navigator for American Truck Simulator.
 
-## Test build 3
+## Test build 4
 
 Download from **Releases > test-build**: `AtsNav.exe` (PC) and `atsnav.apk` (phone).
 

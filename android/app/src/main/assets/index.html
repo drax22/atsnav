@@ -44,14 +44,7 @@ h1{font-size:30px;margin:0 0 18px}
 #maps{padding:0;--land:#1a212e;--road:#38435a;--major:#56627c;--park:#1f3a33;--block:#232c3c;--panel:#1d212b}
 .light #maps{--land:#f6f7f8;--road:#d2d5da;--major:#aeb2ba;--park:#c6f2d9;--block:#e3e5e9;--panel:#fff}
 #view{position:absolute;inset:0;overflow:hidden;background:var(--land);touch-action:none}
-#tilt{position:absolute;left:-100%;top:-100%;width:300%;height:300%;transform-origin:50% 56%;transition:transform .5s}#svg{width:100%;height:100%}
-#world path{stroke-linejoin:round}.road{stroke:var(--road);stroke-width:14}.major{stroke:var(--major);stroke-width:30}.dash{stroke:#fff;stroke-width:2;stroke-dasharray:14 18;stroke-linecap:butt}
-.local{stroke:var(--road);stroke-width:12}.divided{stroke:var(--major);stroke-width:18}.freeway{stroke:var(--major);stroke-width:24}.yard{fill:var(--block);stroke:none}
-.park{fill:var(--park);stroke:none}.block{fill:var(--block);stroke:none}
-#casing{stroke:#4a1191;stroke-width:24}#route{stroke:#7a22e0;stroke-width:18}#passed{stroke:#cfaaf7;stroke-width:18}
-#turnMark path{stroke:#fff;stroke-width:5}
-.halo{fill:rgba(90,100,120,.28);stroke:none}.arrow{fill:#35c4f5;stroke:#fff;stroke-width:4}
-.pin circle{fill:#fff;stroke:#2f7cf6;stroke-width:2}.pin path{stroke:#1d212b}.pin.big circle{fill:#ffcc33;stroke:#fff;stroke-width:4}
+#tilt{position:absolute;left:-50%;top:-100%;width:200%;height:205%;transform-origin:50% 81.95%;transition:transform .5s}#canvas{width:100%;height:100%;display:block}
 #top{position:absolute;left:0;right:0;top:0;background:#000;color:#fff;border-radius:0 0 4px 4px}
 #banner{display:flex;align-items:center;gap:18px;padding:46px 20px 12px}#banner svg{width:52px;height:52px;stroke-width:2.6}
 #banner b{display:block;font-size:24px}#banner span{font-size:20px;font-weight:600;color:#46c8f5}
@@ -108,7 +101,7 @@ body:has(#kinds.on) #meter{opacity:0}
 <div class="screen" id="home"><div id="hero"><div id="hDay"></div><div id="hClock"></div></div><div class="grid" id="icons"></div></div>
 
 <div class="screen app" id="maps">
-  <div id="view"><div id="tilt"><svg id="svg"><g id="world"></g></svg></div></div>
+  <div id="view"><div id="tilt"><canvas id="canvas"></canvas></div></div>
   <div id="top"><div id="lanes"></div><div id="banner"><svg id="turnIcon" viewBox="0 0 24 24"></svg><div><b id="turnDist"></b><span id="turnName"></span></div></div></div>
   <p id="status"></p>
   <div id="side"><button id="sound" aria-label="Sound mode"></button><button id="compass" aria-label="North up"><svg viewBox="0 0 24 24"><path d="M12 3l4 9H8z" style="fill:#e0483c;stroke:none"/><path d="M12 21l-4-9h8z" style="fill:#9aa1ad;stroke:none"/></svg></button></div>
@@ -226,6 +219,8 @@ function showSwitcher() {
     const card = document.createElement('div'); card.className = 'card'; card.innerHTML = `<small>${name}</small><div class="thumb"></div>`;
     const snap = $(id).cloneNode(true); snap.classList.remove('app'); snap.style.transformOrigin = '0 0';
     card.lastChild.append(snap);
+    // a cloned canvas is blank, so copy its picture across
+    snap.querySelectorAll('canvas').forEach((c, i) => { const from = $(id).querySelectorAll('canvas')[i]; if (from.width) c.getContext('2d').drawImage(from, 0, 0); });
     let y = null, moved = 0;
     card.onpointerdown = e => { y = e.clientY; moved = 0; card.setPointerCapture(e.pointerId); };
     card.onpointermove = e => { if (y === null) return; moved = e.clientY - y; card.style.transform = `translateY(${moved}px)`; card.style.opacity = 1 - Math.abs(moved) / 500; };
