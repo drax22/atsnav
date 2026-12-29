@@ -21,4 +21,9 @@ android {
     buildTypes { release { signingConfig signingConfigs.release } }
 }
 
-dependencies { implementation 'com.journeyapps:zxing-android-embedded:4.3.0' }
+dependencies {
+    implementation 'com.journeyapps:zxing-android-embedded:4.3.0'
+    // the scanner uses these but does not pull them in itself
+    implementation 'androidx.core:core:1.13.1'
+    implementation 'androidx.fragment:fragment:1.8.5'
+}
