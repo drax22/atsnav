@@ -81,6 +81,8 @@ class MainForm : Form
     readonly Label live = new() { AutoSize = true, Font = new Font("Segoe UI", 14) };
     readonly Button install = new() { Text = "Install plugin", AutoSize = true };
     readonly System.Windows.Forms.Timer timer = new() { Interval = 100 };
+    readonly Button buildMap = new() { Text = "Build map from my game", AutoSize = true };
+    readonly Label mapState = new() { AutoSize = true, MaximumSize = new Size(400, 0) };
     readonly CheckBox demo = new() { Text = "Demo data (test the phone without ATS)", AutoSize = true };
     readonly Label phones = new() { AutoSize = true };
     readonly PictureBox qr = new() { Size = new Size(220, 220), SizeMode = PictureBoxSizeMode.Zoom };
@@ -92,13 +94,15 @@ class MainForm : Form
     public MainForm()
     {
         Text = "ATS Nav";
-        ClientSize = new Size(440, 640);
+        ClientSize = new Size(440, 720);
+        AutoScroll = true;
         Font = new Font("Segoe UI", 10);
         var panel = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, Padding = new Padding(16) };
         var browse = new Button { Text = "Browse for ATS folder", AutoSize = true };
         browse.Click += (_, _) => Browse();
+        buildMap.Click += async (_, _) => await BuildMap();
         install.Click += (_, _) => InstallPlugin();
-        panel.Controls.AddRange(new Control[] { browse, folder, install, plugin, live, demo, new Label { Text = "Scan with the ATS Nav app:", AutoSize = true }, qr, phones });
+        panel.Controls.AddRange(new Control[] { browse, folder, install, plugin, buildMap, mapState, live, demo, new Label { Text = "Scan with the ATS Nav app:", AutoSize = true }, qr, phones });
         Controls.Add(panel);
 
         if (File.Exists(SettingsFile)) atsFolder = File.ReadAllText(SettingsFile).Trim();
@@ -109,6 +113,27 @@ class MainForm : Form
         timer.Start();
     }
 
+    bool building;
+
+    async Task BuildMap()
+    {
+        building = true;
+        Refit();
+        try
+        {
+            await MapBuilder.Build(atsFolder, new Progress<string>(text => mapState.Text = text));
+            building = false;
+            Refit();
+        }
+        catch (Exception e)
+        {
+            building = false;
+            Refit();
+            mapState.Text = "Map build failed.";
+            MessageBox.Show(this, e.Message + "\n\nPlease send this file:\n" + MapBuilder.LogFile, Text);
+        }
+    }
+
     static bool IsAtsFolder(string dir) => File.Exists(Path.Combine(dir, "bin", "win_x64", "amtrucks.exe"));
     string PluginPath => Path.Combine(atsFolder, "bin", "win_x64", "plugins", "scs-telemetry.dll");
 
@@ -117,6 +142,8 @@ class MainForm : Form
         var ok = IsAtsFolder(atsFolder);
         folder.Text = ok ? atsFolder : "No ATS folder chosen yet.";
         install.Enabled = ok;
+        buildMap.Enabled = ok && !building;
+        if (!building) mapState.Text = File.Exists(MapBuilder.DoneFile) ? "Map built: " + File.ReadAllText(MapBuilder.DoneFile) : "Map not built yet.";
         plugin.Text = ok && File.Exists(PluginPath) ? "Plugin installed." : "Plugin not installed.";
     }
 

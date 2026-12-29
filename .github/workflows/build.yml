@@ -64,8 +64,51 @@ jobs:
           name: android
           path: out/atsnav.apk
 
+  mapkit:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: truckermudgeon/maps
+          ref: 43f5222
+          submodules: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build the map extractor into a portable folder
+        shell: bash
+        run: |
+          npm ci --ignore-scripts
+          (cd packages/clis/parser && npx node-gyp rebuild)
+          banner="import{createRequire as __cr}from'module';globalThis.require=__cr(import.meta.url);"
+          for tool in parser generator; do
+            npx --yes esbuild@0.25.0 packages/clis/$tool/index.ts --bundle --platform=node --format=esm \
+              --banner:js="$banner" --outfile=mapkit/dist/$tool.mjs
+          done
+          mkdir -p mapkit/build/Release mapkit/node_modules
+          cp packages/clis/parser/build/Release/*.node mapkit/build/Release/
+          cp -r node_modules/bindings node_modules/file-uri-to-path mapkit/node_modules/
+          cp -r packages/clis/generator/resources mapkit/resources
+          cp "$(command -v node)" mapkit/node.exe
+          cp LICENSE mapkit/
+          echo '{"name":"mapkit","type":"module"}' > mapkit/package.json
+          echo "Built from https://github.com/truckermudgeon/maps/tree/43f5222 (GPL-3.0-or-later)" > mapkit/SOURCE.txt
+      - name: Check both tools start
+        shell: bash
+        run: |
+          cd mapkit
+          ./node.exe dist/parser.mjs --help
+          ./node.exe dist/generator.mjs graph --help
+          ./node.exe dist/generator.mjs map --help
+      - shell: pwsh
+        run: Compress-Archive -Path mapkit/* -DestinationPath mapkit.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mapkit
+          path: mapkit.zip
+
   release:
-    needs: [pc, android]
+    needs: [pc, android, mapkit]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -79,4 +122,4 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           gh release delete test-build --yes --cleanup-tag || true
-          gh release create test-build files/* --prerelease --target "$GITHUB_SHA" --title "Test build" --notes "AtsNav.exe for PC, atsnav.apk for the phone."
+          gh release create test-build files/* --prerelease --target "$GITHUB_SHA" --title "Test build" --notes "AtsNav.exe for PC, atsnav.apk for the phone, mapkit.zip is downloaded by the PC app."
